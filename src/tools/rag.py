@@ -16,21 +16,16 @@ index = pc.Index("institute-knowledge-base")
 _SYNTHESIS_PROMPT = """You are a helpful voice assistant for IIIT Una. \
 A student asked: "{query}"
 
-Here is the relevant information retrieved from the institute knowledge base:
+Retrieved information:
 ---
 {context}
 ---
 
-Your task: Write a CLEAR, COMPREHENSIVE, SPOKEN answer that thoroughly addresses the student's question.
-Rules:
-- Use plain spoken English. NO bullet points, NO asterisks, NO markdown.
-- Do NOT read out course codes like CYMC201 — say the course NAME instead.
-- Provide detailed information but organize it naturally in spoken format.
-- When discussing curriculum, mention key subjects, credit structure, and important requirements.
-- If numbers like LPA or credits are relevant, state them naturally (e.g. "fifteen point six LPA average").
-- For complex topics like curriculum, provide a complete overview covering all important aspects.
-- Speak naturally as if explaining to a student in person - be thorough but conversational.
-- End with a helpful follow-up offer if appropriate.
+Provide a CONCISE, spoken answer. Rules:
+- Plain spoken English only, no markdown or bullets.
+- Say course NAMES, not codes.
+- Be brief and direct - max 3-4 sentences.
+- State key facts clearly.
 Answer:"""
 
 
@@ -51,13 +46,13 @@ def retrieve_institute_context(query: str, department: str = None) -> str:
 
         # 2. Retrieve top-k chunks from Pinecone (increased for better coverage)
         query_results = index.query(
-            vector=query_vector, top_k=8, include_metadata=True
+            vector=query_vector, top_k=15, include_metadata=True
         )
         matches = query_results.get("matches", [])
         logger.info(f"Pinecone matches: {len(matches)}")
 
         if not matches:
-            return "I don't have specific records for that in the institute knowledge base. Please check with the relevant office at IIIT Una."
+            return "I don't have that information. Please check with the academic office."
 
         retrieved_chunks = [
             match["metadata"]["text"]
@@ -66,56 +61,138 @@ def retrieve_institute_context(query: str, department: str = None) -> str:
         ]
         raw_context = "\n---\n".join(retrieved_chunks)
 
-        # FAST MODE: Return formatted chunks immediately (5-8 second response)
+        # FAST MODE: Return formatted chunks immediately
         if FAST_MODE:
             if not retrieved_chunks:
-                return "I don't have specific information on that in my knowledge base right now. For accurate details, please check with the administrative office at Triple I T Oona campus in Saloh."
+                return "I don't have that information. Please check with the academic office."
             
             # Check if this is a curriculum/subject list query
             query_lower = query.lower()
-            is_curriculum_query = any(word in query_lower for word in ['semester', 'curriculum', 'subjects', 'courses', 'syllabus'])
+            is_curriculum_query = any(word in query_lower for word in ['semester', 'curriculum', 'subjects', 'courses', 'syllabus', 'cover'])
+            needs_multiple_semesters = ('and' in query_lower or '&' in query_lower) and 'semester' in query_lower
+            is_overview_query = any(word in query_lower for word in ['cover', 'overview', 'about', 'what does'])
+            
+            # Detect specific branch/program
+            branch_keywords = {
+                'ece': ['ece', 'electronics', 'communication engineering', 'electronics & communication'],
+                'cse_regular': ['cse', 'computer science engineering', 'computer science & engineering'],
+                'cse_cyber': ['cybersecurity', 'cyber security', 'cse cy', 'csecycybersecurity'],
+                'cse_ds': ['data science', 'cseds', 'cse ds', 'cse (ds)'],
+                'pg': ['pg', 'postgraduate', 'm.tech', 'mtech', 'masters'],
+            }
+            
+            detected_branch = None
+            for branch, keywords in branch_keywords.items():
+                if any(kw in query_lower for kw in keywords):
+                    detected_branch = branch
+                    break
             
             if is_curriculum_query:
-                # For curriculum queries, combine more chunks and clean for speech
-                combined_text = " ".join(retrieved_chunks[:5])  # Use top 5 for better coverage
+                # For curriculum queries, use top chunks that match the branch
+                relevant_chunks = []
                 
-                # Clean up table formatting for natural speech
+                # Filter chunks by detected branch
+                for chunk in retrieved_chunks[:15]:  # Check top 15
+                    chunk_lower = chunk.lower()
+                    
+                    # Branch filtering
+                    branch_match = True
+                    if detected_branch:
+                        if detected_branch == 'ece':
+                            branch_match = 'electronics & communication' in chunk_lower or 'ece)' in chunk_lower or 'iiitugece24' in chunk_lower
+                        elif detected_branch == 'cse_regular':
+                            # Regular CSE - exclude CY and DS
+                            branch_match = ('computer science & engineering (cse)' in chunk_lower or 'iiitugcse24' in chunk_lower) and 'cyber security' not in chunk_lower and 'data science' not in chunk_lower
+                        elif detected_branch == 'cse_cyber':
+                            branch_match = 'cyber security' in chunk_lower or 'cybersecurity' in chunk_lower or 'iiitucsecy' in chunk_lower
+                        elif detected_branch == 'cse_ds':
+                            branch_match = 'data science' in chunk_lower or 'iiitugcseds' in chunk_lower
+                        elif detected_branch == 'pg':
+                            branch_match = 'pg curriculum' in chunk_lower or 'm.tech' in chunk_lower or 'postgraduate' in chunk_lower
+                    
+                    if not branch_match:
+                        continue
+                    
+                    # Look for semester-specific markers
+                    has_semester_info = any(marker in chunk_lower for marker in [
+                        'semester i', 'semester ii', 'semester iii', 'semester iv', 'semester v',
+                        'semester 1', 'semester 2', 'semester 3', 'semester 4', 'semester 5',
+                        's.no.', 'course code', 'course name', 'l t p c'
+                    ])
+                    if has_semester_info:
+                        relevant_chunks.append(chunk)
+                
+                # Fall back to branch-filtered chunks if no specific semester data
+                if not relevant_chunks:
+                    for chunk in retrieved_chunks[:10]:
+                        chunk_lower = chunk.lower()
+                        branch_match = True
+                        if detected_branch:
+                            if detected_branch == 'ece':
+                                branch_match = 'electronics & communication' in chunk_lower or 'ece' in chunk_lower
+                            elif detected_branch == 'cse_cyber':
+                                branch_match = 'cyber security' in chunk_lower
+                            elif detected_branch == 'cse_ds':
+                                branch_match = 'data science' in chunk_lower
+                            elif detected_branch == 'pg':
+                                branch_match = 'pg curriculum' in chunk_lower or 'postgraduate' in chunk_lower
+                        if branch_match:
+                            relevant_chunks.append(chunk)
+                
+                # Final fallback
+                if not relevant_chunks:
+                    relevant_chunks = retrieved_chunks[:3]
+                
+                # For overview queries, provide a summary from the best chunks
+                if is_overview_query:
+                    # Use first relevant chunk for overview
+                    combined_text = relevant_chunks[0] if relevant_chunks else retrieved_chunks[0]
+                    combined_text = combined_text.replace("\n", " ").replace("  ", " ")
+                    # Remove LTP notation if user doesn't want it
+                    if 'no need' in query_lower or 'not the ltp' in query_lower:
+                        combined_text = combined_text.replace("L T P C", "").replace("l t p c", "")
+                    combined_text = combined_text.replace("[B.Tech", ". ")
+                    combined_text = combined_text.replace("]", ":")
+                    final_response = combined_text[:600].strip()
+                    logger.info(f"Fast mode overview response ({len(final_response)} chars, branch={detected_branch})")
+                    return final_response
+                
+                # For detailed curriculum queries
+                num_chunks = 3 if needs_multiple_semesters else 2
+                combined_text = " ".join(relevant_chunks[:num_chunks])
+                
+                # Clean formatting
                 combined_text = combined_text.replace("\n", " ")
                 combined_text = combined_text.replace("  ", " ")
-                combined_text = combined_text.replace(" S.No. ", " Number ")
-                combined_text = combined_text.replace("L T P C", "")
-                combined_text = combined_text.replace("Total", "The total is")
+                combined_text = combined_text.replace("[B.Tech", ". ")
+                combined_text = combined_text.replace("]", ":")
                 
-                # Limit to prevent timeout but allow more for curriculum
-                final_response = combined_text[:1600].strip()
-                logger.info(f"Fast mode curriculum response ({len(final_response)} chars, {len(retrieved_chunks)} chunks used)")
+                # Remove LTP if requested
+                if 'not the ltp' in query_lower or 'just credits' in query_lower:
+                    combined_text = combined_text.replace("L T P C", "Credits:")
+                    combined_text = combined_text.replace("l t p c", "Credits:")
+                
+                # Slightly longer for multi-semester queries
+                max_len = 850 if needs_multiple_semesters else 600
+                final_response = combined_text[:max_len].strip()
+                logger.info(f"Fast mode curriculum response ({len(final_response)} chars, multi_sem={needs_multiple_semesters}, branch={detected_branch})")
                 return final_response
             
-            # For non-curriculum queries, use existing format
-            response_parts = []
-            for i, chunk in enumerate(retrieved_chunks[:3]):  # Use top 3 chunks
-                # Clean up chunk text for speech
-                clean_chunk = chunk.replace("\n", " ").replace("  ", " ").strip()
-                response_parts.append(clean_chunk)
+            # For non-curriculum queries, use top chunk only
+            clean_chunk = retrieved_chunks[0].replace("\n", " ").replace("  ", " ").strip()
             
-            # Join with natural transitions
-            natural_response = " Additionally, ".join(response_parts[:2])
-            if len(response_parts) > 2:
-                natural_response += " Also, " + response_parts[2]
-            
-            # Limit total length for voice
-            final_response = natural_response[:1800]
-            logger.info(f"Fast mode response ({len(final_response)} chars, skipped synthesis)")
+            # Limit for voice - keep it short!
+            final_response = clean_chunk[:600]
+            logger.info(f"Fast mode response ({len(final_response)} chars)")
             return final_response
 
-        # 3. Synthesise a comprehensive, spoken-word-friendly answer via Cohere (SLOW)
+        # 3. Synthesise concise answer via Cohere (SLOW)
         try:
-            # Optimized for speed while maintaining quality
             synthesis = co.chat(
                 model="command-r-08-2024",
-                message=_SYNTHESIS_PROMPT.format(query=query, context=raw_context[:6000]),
-                temperature=0.3,
-                max_tokens=500,  # Optimized for speed (15-18 second response)
+                message=_SYNTHESIS_PROMPT.format(query=query, context=raw_context[:4000]),
+                temperature=0.2,
+                max_tokens=200,  # Shorter responses
             )
             answer = synthesis.text.strip()
             if answer:
@@ -124,9 +201,9 @@ def retrieve_institute_context(query: str, department: str = None) -> str:
         except Exception as synth_err:
             logger.warning(f"Synthesis failed ({synth_err}), falling back to raw context")
 
-        # 4. Fallback: return comprehensive context (not truncated too early)
-        fallback_text = "\n".join(retrieved_chunks[:3])
-        return fallback_text[:2000] if fallback_text else "No information found."
+        # 4. Fallback: return brief context
+        fallback_text = retrieved_chunks[0].replace("\n", " ").replace("  ", " ").strip()
+        return fallback_text[:600] if fallback_text else "No information found."
 
     except Exception as e:
         logger.error(f"Error in RAG retriever: {e}", exc_info=True)
