@@ -169,13 +169,26 @@ Copy the HTTPS URL and set it as the **Server URL** or **API Request URL** in yo
 https://<your-ngrok-url>/vapi/webhook
 ```
 
-### 6. Test Locally
+### 6. Verify Setup & Test
 
+**Verify entire setup (Pinecone, Cohere, RAG pipeline):**
+
+```bash
+python verify_setup.py
+```
+
+**Test webhook endpoint locally:**
+
+```bash
+python test_local_webhook.py
+```
+or
 ```bash
 python test_webhook.py
 ```
 
 Or visit the auto-generated docs at [http://localhost:8000/docs](http://localhost:8000/docs).
+
 
 ---
 
@@ -235,7 +248,12 @@ The `data/` directory contains real IIIT Una institutional data:
 |---|---|---|
 | `COHERE_API_KEY` | ✅ | Cohere API key for generating embeddings |
 | `PINECONE_API_KEY` | ✅ | Pinecone API key for vector storage & search |
-| `VAPI_API_KEY` | Optional | Only needed for outbound call functionality |
+| `VAPI_API_KEY` | Optional | Needed for backend outbound call functionality |
+| `VAPI_PUBLIC_KEY` | Optional | Public key for the frontend web interface (`index.html`) |
+| `VAPI_ASSISTANT_ID` | Optional | Assistant ID for the frontend web interface (`index.html`) |
+| `HOST` | Optional | Server host (default: `0.0.0.0`) |
+| `PORT` | Optional | Server port (default: `8000`) |
+
 
 ---
 

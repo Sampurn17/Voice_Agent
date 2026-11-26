@@ -122,3 +122,5 @@ merging_index/
 ngrok.exe
 ngrok
 pinggy.bat
+cloudflared.exe
+cloudflared
