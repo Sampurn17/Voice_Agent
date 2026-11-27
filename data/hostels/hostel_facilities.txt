@@ -31,13 +31,13 @@ The official institute website publishes hostel fee-payment notices for particul
 The institute website has published notices titled "Hostel Fee Payment Notice" for specific B.Tech and M.Tech batches and semesters. A 2026 postgraduate admissions page also listed a hostel fee payment process and a notice about a live demonstration of the HMS portal for hostel allocation.
 
 Curfews and Timings:
-- Hostel timing for girls: 10:00 PM.
+- Hostel timing for girls: 10:00 PM always (all days).
+- Hostel timing for boys: 11:00 PM always (all days).
 - College in-timing: 9:30 PM for everyone.
-- Hostel gates close at 10:00 PM during weekdays and 11:00 PM on weekends.
 - Students must be present in the hostel during roll call, which is conducted at 10:30 PM by the hostel warden.
-- Night-outs require prior written permission from the Warden. Only two night-outs per month are permitted, and a parent/guardian must authorize the request.
+- There is no limit on night-outs or outings as such; students should obtain prior permission from the Warden when going for a night-out.
 
 Voice-Assistant Response Guidance:
-- If asked about curfews and timings, state clearly: College in-timing is 9:30 PM for everyone, and hostel timing for girls is 10:00 PM. Weekday hostel gate closing is 10:00 PM and weekend is 11:00 PM.
+- If asked about curfews and timings, state clearly: College in-timing is 9:30 PM for everyone, hostel timing for girls is 10:00 PM always, and hostel timing for boys is 11:00 PM always. There is no limit on night-outs or outings as such.
 - If asked about hostel fees or hostel allocation, explain that fees vary by batch and semester and instruct the student to refer to the latest official Hostel Fee Payment Notice or check the Hostel Management System (HMS) portal.
 - If asked about guest house facilities, list the amenities (well-equipped rooms, 24x7 Wi-Fi, centralized AC, CCTV, round-the-clock staff and security, disability access).

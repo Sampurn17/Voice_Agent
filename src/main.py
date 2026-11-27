@@ -7,7 +7,7 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
-from src.api.routes import todo, reminder, calendar_event, call, vapi_webhook
+from src.api.routes import todo, reminder, calendar_event, voice
 from src.models.database import create_tables
 
 logging.basicConfig(
@@ -31,8 +31,7 @@ app = FastAPI(title="Personal Assistant Voice Agent", lifespan=lifespan)
 app.include_router(todo.router)
 app.include_router(reminder.router)
 app.include_router(calendar_event.router)
-app.include_router(call.router)
-app.include_router(vapi_webhook.router)
+app.include_router(voice.router)
 
 # Serve the voice assistant frontend at root
 INDEX_HTML = Path(__file__).resolve().parent.parent.parent / "index.html"

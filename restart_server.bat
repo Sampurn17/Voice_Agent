@@ -11,7 +11,6 @@ start "IIIT Una Voice Agent Server" python -m uvicorn src.main:app --host 0.0.0.
 echo.
 echo Server starting...
 echo Wait 5 seconds, then check http://localhost:8000
-echo.
-echo Keep ngrok running in another terminal!
+echo Deepgram Voice Agent WebSocket proxy active at ws://localhost:8000/ws/voice
 echo.
 pause

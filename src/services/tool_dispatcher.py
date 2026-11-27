@@ -1,3 +1,4 @@
+import asyncio
 import datetime as dt
 import logging
 from typing import Any, Dict, Optional
@@ -9,14 +10,12 @@ from src.models.domain.calendar_event import (
     CalendarEventCreate,
     CalendarEventId,
 )
-from src.models.domain.call import CallRequest, CustomerInfo
 from src.models.domain.reminder import ReminderCreate, ReminderId
 from src.models.domain.todo import TodoCreate, TodoId
 from src.repositories.calendar_event_repository import CalendarEventRepository
 from src.repositories.reminder_repository import ReminderRepository
 from src.repositories.todo_repository import TodoRepository
 from src.services.calendar_event_service import CalendarEventService
-from src.services.call_service import CallService
 from src.services.reminder_service import ReminderService
 from src.services.session_memory import session_manager
 from src.services.todo_service import TodoService
@@ -221,39 +220,56 @@ class ToolDispatcher:
                 return res.get("message", f"Calendar event {raw_id} deleted successfully.")
 
             # -------------------------------------------------------------
-            # 4. Outbound Call Service Dispatch
+            # 4. Institute Knowledge Base / RAG (Explicit & Default Fallback)
             # -------------------------------------------------------------
-            elif fn in ("makecall", "placecall", "outboundcall"):
-                assistant_id = arguments.get("assistant_id") or arguments.get("assistantId")
-                phone_number_id = arguments.get("phone_number_id") or arguments.get("phoneNumberId")
-                cust_arg = arguments.get("customer") or {}
-                number = (
-                    cust_arg.get("number")
-                    if isinstance(cust_arg, dict)
-                    else arguments.get("phone_number") or arguments.get("number")
+            elif fn in (
+                "getinstituteinfo",
+                "retrieveinstitutecontext",
+                "queryinstitute",
+                "searchknowledgebase",
+                "ask",
+            ):
+                raw_query = (
+                    arguments.get("query")
+                    or arguments.get("question")
+                    or arguments.get("input")
+                    or ""
+                )
+                if not raw_query:
+                    return f"No query provided for institute knowledge search (tool '{fn_raw}')."
+
+                dept = arguments.get("department")
+
+                # Multi-turn conversation resolution wrapped in asyncio.to_thread
+                # so synchronous Cohere chat does not block the asyncio event loop
+                resolved_query = await asyncio.to_thread(
+                    session_manager.resolve_standalone_query,
+                    session_id=session_id,
+                    current_query=raw_query,
                 )
 
-                if not assistant_id or not phone_number_id or not number:
-                    return (
-                        "Error: assistant_id, phone_number_id, and customer number "
-                        "are required to make an outbound call."
-                    )
-
-                call_service = CallService()
-                call_res = await call_service.make_call(
-                    CallRequest(
-                        assistant_id=str(assistant_id),
-                        phone_number_id=str(phone_number_id),
-                        customer=CustomerInfo(number=str(number)),
-                    )
+                logger.info(
+                    f"RAG query | Raw: '{raw_query}' | Resolved: '{resolved_query}' | Dept: {dept}"
                 )
-                return f"Call initiated to {number} with ID {call_res.call_id} (Status: {call_res.status})."
 
-            # -------------------------------------------------------------
-            # 5. Institute Knowledge Base / RAG (Default Fallback)
-            # -------------------------------------------------------------
+                # Pinecone search and Cohere embeddings/synthesis wrapped in asyncio.to_thread
+                context = await asyncio.to_thread(
+                    retrieve_institute_context,
+                    query=resolved_query,
+                    department=dept,
+                )
+
+                # Save turn into session memory
+                session_manager.add_turn(
+                    session_id=session_id,
+                    query=raw_query,
+                    response=context,
+                )
+
+                return context
+
             else:
-                # If function is get_institute_info, retrieve_institute_context, or generic query
+                # Fallback for generic or misclassified queries
                 raw_query = (
                     arguments.get("query")
                     or arguments.get("question")
@@ -275,18 +291,22 @@ class ToolDispatcher:
 
                 dept = arguments.get("department")
 
-                # Multi-turn conversation resolution: rewrite follow-up questions
-                # into self-contained standalone queries
-                resolved_query = session_manager.resolve_standalone_query(
-                    session_id=session_id, current_query=raw_query
+                # Multi-turn conversation resolution wrapped in asyncio.to_thread
+                resolved_query = await asyncio.to_thread(
+                    session_manager.resolve_standalone_query,
+                    session_id=session_id,
+                    current_query=raw_query,
                 )
 
                 logger.info(
                     f"RAG query | Raw: '{raw_query}' | Resolved: '{resolved_query}' | Dept: {dept}"
                 )
 
-                context = retrieve_institute_context(
-                    query=resolved_query, department=dept
+                # Synchronous RAG wrapped in asyncio.to_thread
+                context = await asyncio.to_thread(
+                    retrieve_institute_context,
+                    query=resolved_query,
+                    department=dept,
                 )
 
                 # Save turn into session memory

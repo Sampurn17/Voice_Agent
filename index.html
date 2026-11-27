@@ -1,416 +1,765 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IIIT Una Voice Assistant</title>
-  <meta name="description" content="AI-powered voice assistant for IIIT Una — ask about academics, events, hostel, placements and more." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #0a0c14;
-      --surface: rgba(255,255,255,0.04);
-      --border: rgba(255,255,255,0.08);
-      --accent: #6c63ff;
-      --accent-2: #a78bfa;
-      --accent-glow: rgba(108,99,255,0.35);
-      --text: #e8eaf0;
-      --muted: #8b8fa8;
-      --danger: #f87171;
-      --success: #34d399;
-    }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
 
     body {
       font-family: 'Inter', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
     }
 
-    /* Ambient background orbs */
-    body::before {
-      content: '';
-      position: fixed;
-      width: 600px; height: 600px;
-      background: radial-gradient(circle, rgba(108,99,255,0.15) 0%, transparent 70%);
-      top: -150px; left: -150px;
-      pointer-events: none;
-      animation: orb1 12s ease-in-out infinite alternate;
-    }
-    body::after {
-      content: '';
-      position: fixed;
-      width: 500px; height: 500px;
-      background: radial-gradient(circle, rgba(167,139,250,0.10) 0%, transparent 70%);
-      bottom: -100px; right: -100px;
-      pointer-events: none;
-      animation: orb2 15s ease-in-out infinite alternate;
-    }
-    @keyframes orb1 { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.1); } }
-    @keyframes orb2 { from { transform: translate(0,0) scale(1); } to { transform: translate(-40px,-50px) scale(1.15); } }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-radius: 28px;
-      padding: 48px 40px 40px;
-      width: min(480px, 94vw);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 32px;
-      box-shadow: 0 0 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
-      position: relative;
-      z-index: 1;
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
     }
 
-    .header {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      text-align: center;
-    }
-    .badge {
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--accent-2);
-      font-weight: 600;
-      background: rgba(108,99,255,0.12);
-      border: 1px solid rgba(108,99,255,0.25);
-      border-radius: 20px;
-      padding: 4px 14px;
-    }
-    .header h1 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.85rem;
-      font-weight: 700;
-      background: linear-gradient(135deg, #fff 30%, var(--accent-2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .header p {
-      font-size: 0.875rem;
-      color: var(--muted);
-      line-height: 1.6;
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
     }
 
-    /* Waveform / orb visualiser */
-    .orb-wrap {
-      position: relative;
-      width: 140px; height: 140px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .orb-ring {
-      position: absolute;
-      border-radius: 50%;
-      border: 1.5px solid rgba(108,99,255,0.35);
-      animation: ring-pulse 2.4s ease-in-out infinite;
-    }
-    .orb-ring:nth-child(1) { width: 140px; height: 140px; animation-delay: 0s; }
-    .orb-ring:nth-child(2) { width: 110px; height: 110px; animation-delay: 0.4s; }
-    .orb-ring:nth-child(3) { width: 80px;  height: 80px;  animation-delay: 0.8s; }
-    @keyframes ring-pulse {
-      0%,100% { opacity: 0.15; transform: scale(1); }
-      50%      { opacity: 0.55; transform: scale(1.04); }
-    }
-    .orb-core {
-      width: 64px; height: 64px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 0 32px var(--accent-glow), 0 0 8px rgba(167,139,250,0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .orb-core svg { width: 28px; height: 28px; color: #fff; }
-
-    /* Active state */
-    .orb-wrap.active .orb-core {
-      animation: orb-active 0.8s ease-in-out infinite alternate;
-    }
-    .orb-wrap.active .orb-ring { animation-duration: 1s; }
-    @keyframes orb-active {
-      from { transform: scale(1);   box-shadow: 0 0 32px var(--accent-glow); }
-      to   { transform: scale(1.12); box-shadow: 0 0 60px var(--accent-glow), 0 0 20px rgba(167,139,250,0.5); }
+    ::-webkit-scrollbar-track {
+      background: #050505;
     }
 
-    /* Waveform bars shown during active call */
-    .waveform {
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 3px;
+    ::-webkit-scrollbar-thumb {
+      background: #1c1917;
+      border: 1px solid #451a03;
+      border-radius: 0;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #292524;
+    }
+
+    /* Loading Spinner */
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .spinner {
+      width: 28px;
       height: 28px;
-    }
-    .waveform.visible { display: flex; }
-    .waveform span {
-      width: 3px;
-      border-radius: 2px;
-      background: linear-gradient(to top, var(--accent), var(--accent-2));
-      animation: wave 1.2s ease-in-out infinite;
-    }
-    .waveform span:nth-child(1) { height: 40%; animation-delay: 0.0s; }
-    .waveform span:nth-child(2) { height: 70%; animation-delay: 0.1s; }
-    .waveform span:nth-child(3) { height: 100%;animation-delay: 0.2s; }
-    .waveform span:nth-child(4) { height: 55%; animation-delay: 0.3s; }
-    .waveform span:nth-child(5) { height: 80%; animation-delay: 0.15s; }
-    .waveform span:nth-child(6) { height: 45%; animation-delay: 0.25s; }
-    .waveform span:nth-child(7) { height: 65%; animation-delay: 0.05s; }
-    @keyframes wave {
-      0%,100% { transform: scaleY(1); }
-      50%      { transform: scaleY(0.3); }
+      border: 2px solid transparent;
+      border-top-color: #dc2626;
+      border-right-color: #dc2626;
+      animation: spin 0.8s linear infinite;
     }
 
-    /* Status label */
-    .status-label {
-      font-size: 0.82rem;
-      color: var(--muted);
-      letter-spacing: 0.03em;
-      min-height: 18px;
-      transition: color 0.3s;
-    }
-    .status-label.active  { color: var(--success); }
-    .status-label.error   { color: var(--danger); }
-
-    /* Action buttons */
-    .actions {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      width: 100%;
+    /* Mic Button Base Animations */
+    .mic-idle {
+      box-shadow: 0 0 15px rgba(153, 27, 27, 0.2);
     }
 
-    .btn-call {
-      width: 100%;
-      padding: 15px 24px;
-      border-radius: 14px;
-      border: none;
-      cursor: pointer;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      transition: all 0.25s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-    #btn-start {
-      background: linear-gradient(135deg, var(--accent), #8b5cf6);
-      color: #fff;
-      box-shadow: 0 4px 20px var(--accent-glow);
-    }
-    #btn-start:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 32px var(--accent-glow);
-    }
-    #btn-start:active:not(:disabled) { transform: translateY(0); }
-    #btn-start:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
-    #btn-end {
-      background: rgba(248,113,113,0.12);
-      color: var(--danger);
-      border: 1px solid rgba(248,113,113,0.25);
-      display: none;
-    }
-    #btn-end.visible {
-      display: flex;
-    }
-    #btn-end:hover {
-      background: rgba(248,113,113,0.22);
-      box-shadow: 0 4px 16px rgba(248,113,113,0.2);
+    .mic-idle:hover {
+      box-shadow: 0 0 25px rgba(220, 38, 38, 0.4);
     }
 
-    /* Transcript area */
-    .transcript-wrap {
-      width: 100%;
-      background: rgba(0,0,0,0.25);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      min-height: 80px;
-      max-height: 180px;
-      overflow-y: auto;
-      display: none;
-    }
-    .transcript-wrap.visible { display: block; }
-    .transcript-wrap p {
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.7;
-      white-space: pre-wrap;
-    }
-    .transcript-wrap::-webkit-scrollbar { width: 4px; }
-    .transcript-wrap::-webkit-scrollbar-track { background: transparent; }
-    .transcript-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    /* Listening State - Amber/Red Waveforms */
+    @keyframes wave-ring {
+      0% {
+        transform: scale(1);
+        opacity: 0.8;
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
+      }
 
-    .footer-note {
-      font-size: 0.75rem;
-      color: rgba(139,143,168,0.6);
-      text-align: center;
+      70% {
+        transform: scale(1.3);
+        opacity: 0;
+        box-shadow: 0 0 0 20px rgba(220, 38, 38, 0);
+      }
+
+      100% {
+        transform: scale(1.4);
+        opacity: 0;
+      }
     }
 
-    .dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      display: inline-block;
-      animation: blink 1.4s ease-in-out infinite;
+    .mic-listening {
+      background-color: #1c1917 !important;
+      border-color: #ef4444 !important;
+      color: #ef4444 !important;
     }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+    .mic-listening::after,
+    .mic-listening::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border: 1px solid #ef4444;
+      animation: wave-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .mic-listening::after {
+      animation-delay: 0.75s;
+    }
+
+    /* AI Speaking - Pulse ring */
+    @keyframes pulse-ring-ai {
+      0% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4), inset 0 0 10px rgba(220, 38, 38, 0.2);
+      }
+
+      50% {
+        box-shadow: 0 0 0 15px rgba(220, 38, 38, 0), inset 0 0 20px rgba(220, 38, 38, 0.5);
+        transform: scale(1.05);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0), inset 0 0 10px rgba(220, 38, 38, 0.2);
+      }
+    }
+
+    .mic-speaking {
+      background-color: #0a0a0a !important;
+      border-color: #dc2626 !important;
+      color: #dc2626 !important;
+      animation: pulse-ring-ai 1.5s ease-in-out infinite;
+    }
+
+    /* Audio Bars */
+    @keyframes bounce {
+
+      0%,
+      100% {
+        height: 20%;
+      }
+
+      50% {
+        height: 100%;
+      }
+    }
+
+    .audio-bar {
+      width: 4px;
+      background-color: currentColor;
+      animation: bounce 1s infinite ease-in-out;
+    }
+
+    .bar-1 {
+      animation-delay: 0s;
+    }
+
+    .bar-2 {
+      animation-delay: 0.2s;
+    }
+
+    .bar-3 {
+      animation-delay: 0.4s;
+    }
+
+    .bar-4 {
+      animation-delay: 0.1s;
+    }
+
+    /* Message animation */
+    .msg-enter {
+      animation: fadeSlideIn 0.2s ease-out forwards;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    @keyframes fadeSlideIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
   </style>
 </head>
-<body>
 
-  <div class="card">
-    <div class="header">
-      <span class="badge">IIIT Una · AI Assistant</span>
-      <h1>Voice Assistant</h1>
-      <p>Ask about academics, hostels, events,<br/>placements, and campus life.</p>
+<body class="bg-[#050505] text-slate-100 min-h-screen flex overflow-hidden">
+
+  <!-- Left Half -->
+  <div class="w-1/2 flex flex-col justify-center items-center border-r border-[#451a03]/60 relative bg-[#0a0a0a]">
+    <!-- Branding Top Left -->
+    <div class="absolute top-8 left-8 border-l-2 border-[#dc2626] pl-4">
+      <h1 class="text-base font-bold tracking-[0.2em] uppercase text-white">IIIT Una Voice Assistant</h1>
+      <p class="text-[10px] text-stone-500 font-mono tracking-widest uppercase mt-1">Real-time Campus Knowledge Engine
+      </p>
     </div>
 
-    <div class="orb-wrap" id="orb-wrap">
-      <div class="orb-ring"></div>
-      <div class="orb-ring"></div>
-      <div class="orb-ring"></div>
-      <div class="orb-core">
-        <!-- Mic icon -->
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          <line x1="12" y1="19" x2="12" y2="23"/>
-          <line x1="8" y1="23" x2="16" y2="23"/>
-        </svg>
+    <!-- Status Badge -->
+    <div
+      class="absolute top-8 right-8 flex items-center gap-3 border border-[#451a03] bg-[#1c1917] px-4 py-2 text-[10px] uppercase font-mono tracking-widest text-stone-400">
+      <span id="dot" class="w-1.5 h-1.5 bg-stone-600"></span>
+      <span id="status">Offline</span>
+    </div>
+
+    <!-- Center Mic Control -->
+    <div class="flex flex-col items-center gap-8">
+      <div class="relative flex items-center justify-center">
+        <button id="call-btn" disabled
+          class="relative z-10 w-28 h-28 bg-[#1c1917] border border-[#451a03] text-stone-400 flex items-center justify-center transition-all duration-300 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#292524] hover:text-[#dc2626] hover:border-[#dc2626]/50">
+          <!-- Loading Spinner -->
+          <div id="load-spinner" class="spinner"></div>
+
+          <!-- Mic Icon -->
+          <svg id="mic-icon" class="w-10 h-10 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="square" stroke-linejoin="miter" stroke-width="1.5"
+              d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+
+          <!-- Stop Icon -->
+          <svg id="stop-icon" class="w-10 h-10 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" />
+          </svg>
+
+          <!-- AI Speaking Audio Bars Icon -->
+          <div id="ai-speaking-icon" class="hidden w-10 h-10 items-center justify-between gap-1 p-1">
+            <div class="audio-bar bar-1"></div>
+            <div class="audio-bar bar-2"></div>
+            <div class="audio-bar bar-3"></div>
+            <div class="audio-bar bar-4"></div>
+          </div>
+        </button>
+      </div>
+      <span id="btn-label" class="text-[11px] text-stone-500 font-mono tracking-widest uppercase">Loading
+        Module...</span>
+    </div>
+
+    <!-- Decorative tech elements -->
+    <div class="absolute bottom-8 left-8 flex flex-col gap-1">
+      <div class="text-[9px] text-[#451a03] font-mono tracking-widest uppercase">SYS.STS // ONLINE</div>
+      <div class="text-[9px] text-[#451a03] font-mono tracking-widest uppercase">NET.LNK // STABLE</div>
+    </div>
+  </div>
+
+  <!-- Right Half -->
+  <div class="w-1/2 flex flex-col h-screen bg-[#050505]">
+    <!-- Transcript Header -->
+    <div class="flex justify-between items-center border-b border-[#451a03]/60 p-6 bg-[#0a0a0a]">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-2 bg-[#dc2626]"></div>
+        <div class="text-[11px] uppercase font-mono tracking-widest text-stone-400">Live Transcript Stream</div>
+      </div>
+      <button id="clear-btn" onclick="clearTranscript()"
+        class="text-[10px] uppercase font-mono tracking-widest text-[#ef4444] hover:text-white border border-[#dc2626]/40 bg-[#991b1b]/10 hover:bg-[#dc2626]/30 px-3 py-1.5 transition-colors focus:outline-none">Clear
+        Stream</button>
+    </div>
+
+    <!-- Transcript Feed -->
+    <div id="transcript-list" class="flex-1 overflow-y-auto p-8 space-y-6">
+      <div id="empty-state"
+        class="flex items-center justify-center h-full text-[11px] text-stone-600 font-mono uppercase tracking-widest border border-dashed border-[#451a03]/40 m-4">
+        [ Awaiting transmission ]
       </div>
     </div>
 
-    <div class="waveform" id="waveform">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    <!-- Typed Query & Suggestion Chips -->
+    <div class="border-t border-[#451a03]/60 bg-[#0a0a0a] px-6 py-4 space-y-3">
+      <div id="suggestion-chips" class="flex flex-wrap gap-2">
+        <button type="button" data-query="ECE third semester subjects" disabled
+          class="chip-btn text-[10px] font-mono px-2.5 py-1 border border-[#451a03] bg-[#1c1917] text-stone-400 hover:text-white hover:border-[#dc2626]/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">ECE third semester subjects</button>
+        <button type="button" data-query="CSE second semester subjects" disabled
+          class="chip-btn text-[10px] font-mono px-2.5 py-1 border border-[#451a03] bg-[#1c1917] text-stone-400 hover:text-white hover:border-[#dc2626]/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">CSE second semester subjects</button>
+        <button type="button" data-query="Hostel gate timings" disabled
+          class="chip-btn text-[10px] font-mono px-2.5 py-1 border border-[#451a03] bg-[#1c1917] text-stone-400 hover:text-white hover:border-[#dc2626]/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Hostel gate timings</button>
+        <button type="button" data-query="Tuition fee per semester" disabled
+          class="chip-btn text-[10px] font-mono px-2.5 py-1 border border-[#451a03] bg-[#1c1917] text-stone-400 hover:text-white hover:border-[#dc2626]/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Tuition fee per semester</button>
+        <button type="button" data-query="Highest and average package" disabled
+          class="chip-btn text-[10px] font-mono px-2.5 py-1 border border-[#451a03] bg-[#1c1917] text-stone-400 hover:text-white hover:border-[#dc2626]/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Highest and average package</button>
+        <button type="button" data-query="Which clubs does IIIT Una have?" disabled
+          class="chip-btn text-[10px] font-mono px-2.5 py-1 border border-[#451a03] bg-[#1c1917] text-stone-400 hover:text-white hover:border-[#dc2626]/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Which clubs does IIIT Una have?</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="text-input" type="text" disabled placeholder="Or type your question..."
+          class="flex-1 bg-[#1c1917] border border-[#451a03] px-4 py-2.5 text-[12px] font-mono text-stone-200 placeholder-stone-500 focus:outline-none focus:border-[#dc2626] disabled:opacity-50 disabled:cursor-not-allowed" />
+        <button id="send-btn" type="button" disabled
+          class="px-5 py-2.5 text-[11px] uppercase font-mono tracking-widest border border-[#dc2626]/50 bg-[#991b1b]/20 text-[#ef4444] hover:bg-[#dc2626]/30 hover:text-white transition-colors focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed">Send</button>
+      </div>
+      <div id="text-hint" class="text-[10px] font-mono text-stone-500 tracking-wide">Start the call to ask by typing</div>
     </div>
-
-    <p class="status-label" id="status-label">Ready to connect</p>
-
-    <div class="actions">
-      <button class="btn-call" id="btn-start">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9A16 16 0 0 0 15 16.09l1.09-1.09a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-        </svg>
-        Start Call
-      </button>
-      <button class="btn-call" id="btn-end">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-        End Call
-      </button>
-    </div>
-
-    <div class="transcript-wrap" id="transcript-wrap">
-      <p id="transcript-text"></p>
-    </div>
-
-    <p class="footer-note">Powered by Vapi AI &nbsp;·&nbsp; IIIT Una</p>
   </div>
 
-  <!-- Vapi Web SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/dist/vapi.umd.js"></script>
   <script>
-    const VAPI_PUBLIC_KEY  = "6312a3cb-a31c-481d-8158-560330dce11f";
-    const VAPI_ASSISTANT_ID = "537437ba-91d1-4403-ad3f-0a4e35be4059";
+    // DOM Elements
+    const callBtn = document.getElementById("call-btn");
+    const micIcon = document.getElementById("mic-icon");
+    const stopIcon = document.getElementById("stop-icon");
+    const aiSpeakingIcon = document.getElementById("ai-speaking-icon");
+    const loadSpinner = document.getElementById("load-spinner");
+    const statusText = document.getElementById("status");
+    const dot = document.getElementById("dot");
+    const btnLabel = document.getElementById("btn-label");
+    const transcriptList = document.getElementById("transcript-list");
+    const emptyState = document.getElementById("empty-state");
+    const textInput = document.getElementById("text-input");
+    const sendBtn = document.getElementById("send-btn");
+    const textHint = document.getElementById("text-hint");
+    const chipButtons = document.querySelectorAll(".chip-btn");
 
-    const vapi = new Vapi(VAPI_PUBLIC_KEY);
+    // Audio & WebSocket State
+    let isCallActive = false;
+    let ws = null;
+    let audioContext = null;
+    let mediaStream = null;
+    let mediaStreamSource = null;
+    let workletNode = null;
+    let silenceGain = null;
+    let nextPlayTime = 0;
+    let activeSources = [];
+    let pendingSources = [];
+    let lastInjectedText = "";
 
-    const btnStart  = document.getElementById("btn-start");
-    const btnEnd    = document.getElementById("btn-end");
-    const orbWrap   = document.getElementById("orb-wrap");
-    const waveform  = document.getElementById("waveform");
-    const statusLbl = document.getElementById("status-label");
-    const txWrap    = document.getElementById("transcript-wrap");
-    const txText    = document.getElementById("transcript-text");
-
-    let transcript = "";
-
-    function setStatus(msg, cls = "") {
-      statusLbl.textContent = msg;
-      statusLbl.className = "status-label " + cls;
+    function setTextInputEnabled(enabled) {
+      textInput.disabled = !enabled;
+      sendBtn.disabled = !enabled;
+      chipButtons.forEach((btn) => {
+        btn.disabled = !enabled;
+      });
+      textHint.textContent = enabled
+        ? "Press Enter or click Send to ask by typing"
+        : "Start the call to ask by typing";
     }
 
-    function setActive(active) {
-      orbWrap.classList.toggle("active", active);
-      waveform.classList.toggle("visible", active);
-      btnEnd.classList.toggle("visible", active);
-      btnStart.disabled = active;
-    }
+    // Initialize UI on page load
+    loadSpinner.classList.add("hidden");
+    micIcon.classList.remove("hidden");
+    callBtn.disabled = false;
+    callBtn.classList.add("cursor-pointer", "mic-idle");
+    statusText.innerText = "Offline";
+    btnLabel.innerText = "Tap to Initialize";
 
-    vapi.on("call-start", () => {
-      setActive(true);
-      setStatus("Connected · Listening…", "active");
-      txWrap.classList.add("visible");
-      txText.textContent = "";
-      transcript = "";
-    });
+    // Append message to live transcript with role icon
+    function addMessage(role, text) {
+      const emptyPlaceholder = document.getElementById("empty-state");
+      if (emptyPlaceholder) emptyPlaceholder.remove();
 
-    vapi.on("call-end", () => {
-      setActive(false);
-      setStatus("Call ended", "");
-    });
+      const isUser = role === 'user';
+      const wrapper = document.createElement('div');
+      wrapper.className = `msg-enter flex flex-col ${isUser ? 'items-end' : 'items-start'} w-full`;
+      wrapper.setAttribute('data-role', role);
 
-    vapi.on("error", (err) => {
-      setActive(false);
-      setStatus("Error: " + (err?.message || "Unknown error"), "error");
-      console.error("Vapi error:", err);
-    });
+      const label = document.createElement('span');
+      label.className = 'text-[11px] uppercase tracking-widest mb-1.5 text-[#ef4444] font-bold';
+      label.style.fontFamily = 'Calibri, sans-serif';
 
-    vapi.on("speech-start", () => setStatus("Assistant speaking…", "active"));
-    vapi.on("speech-end",   () => setStatus("Listening…", "active"));
+      const roleTitle = isUser ? 'YOU' : 'ASSISTANT';
+      label.textContent = roleTitle;
 
-    vapi.on("message", (msg) => {
-      if (msg?.type === "transcript" && msg?.transcript) {
-        const role = msg.role === "assistant" ? "🤖 " : "🎤 ";
-        transcript += role + msg.transcript + "\n";
-        txText.textContent = transcript;
-        txWrap.scrollTop = txWrap.scrollHeight;
+      const bubble = document.createElement('div');
+      bubble.className = `msg-text text-[13px] font-mono leading-relaxed px-5 py-4 max-w-[85%] border ` +
+        (isUser
+          ? 'bg-[#1c1917] border-[#dc2626]/40 text-stone-200'
+          : 'bg-[#0a0a0a] border-[#451a03] text-stone-300');
+      bubble.textContent = text;
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(bubble);
+
+      if (!isUser && pendingSources.length > 0) {
+        const chipsRow = document.createElement('div');
+        chipsRow.className = 'flex flex-wrap gap-1.5 mt-2 max-w-[85%]';
+        for (const filename of pendingSources) {
+          const chip = document.createElement('span');
+          chip.className = 'text-[10px] font-mono px-2.5 py-0.5 border border-[#dc2626]/40 bg-[#991b1b]/15 text-[#fca5a5] rounded-full';
+          chip.textContent = filename;
+          chipsRow.appendChild(chip);
+        }
+        wrapper.appendChild(chipsRow);
+        pendingSources = [];
       }
-    });
 
-    btnStart.addEventListener("click", async () => {
-      btnStart.disabled = true;
-      setStatus("Connecting…");
+      transcriptList.appendChild(wrapper);
+      transcriptList.scrollTop = transcriptList.scrollHeight;
+    }
+
+    window.clearTranscript = function () {
+      transcriptList.innerHTML = '<div id="empty-state" class="flex items-center justify-center h-full text-[11px] text-stone-600 font-mono uppercase tracking-widest border border-dashed border-[#451a03]/40 m-4">[ Stream Cleared ]</div>';
+    };
+
+    function setUIState(state) {
+      callBtn.className = "relative z-10 w-28 h-28 bg-[#1c1917] border border-[#451a03] text-stone-400 flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer hover:bg-[#292524] hover:text-[#dc2626] hover:border-[#dc2626]/50";
+      micIcon.classList.add("hidden");
+      stopIcon.classList.add("hidden");
+      aiSpeakingIcon.classList.add("hidden");
+      aiSpeakingIcon.classList.remove("flex");
+
+      switch (state) {
+        case 'connecting':
+          statusText.innerText = "Connecting";
+          statusText.className = "text-[#ef4444]";
+          dot.className = "w-1.5 h-1.5 bg-[#ef4444] animate-pulse";
+          btnLabel.innerText = "Establishing Link...";
+          callBtn.classList.add("mic-idle");
+          stopIcon.classList.remove("hidden");
+          break;
+        case 'connected':
+        case 'listening':
+          statusText.innerText = "Listening";
+          statusText.className = "text-[#dc2626]";
+          dot.className = "w-1.5 h-1.5 bg-[#dc2626] animate-pulse";
+          btnLabel.innerText = "Active - Tap to Terminate";
+          callBtn.className = "mic-listening relative z-10 w-28 h-28 flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer";
+          stopIcon.classList.remove("hidden");
+          break;
+        case 'thinking':
+          statusText.innerText = "Thinking...";
+          statusText.className = "text-[#ef4444]";
+          dot.className = "w-1.5 h-1.5 bg-[#ef4444] animate-pulse";
+          btnLabel.innerText = "Thinking - Tap to Terminate";
+          callBtn.className = "mic-listening relative z-10 w-28 h-28 flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer";
+          stopIcon.classList.remove("hidden");
+          break;
+        case 'speaking':
+          statusText.innerText = "Synthesizing Response";
+          statusText.className = "text-[#ef4444]";
+          dot.className = "w-1.5 h-1.5 bg-[#ef4444] animate-pulse";
+          btnLabel.innerText = "Receiving Data - Tap to Terminate";
+          callBtn.className = "mic-speaking relative z-10 w-28 h-28 flex items-center justify-center transition-all duration-300 focus:outline-none cursor-pointer";
+          aiSpeakingIcon.classList.remove("hidden");
+          aiSpeakingIcon.classList.add("flex");
+          break;
+        case 'idle':
+          statusText.innerText = "Offline";
+          statusText.className = "text-stone-500";
+          dot.className = "w-1.5 h-1.5 bg-stone-600";
+          btnLabel.innerText = "Tap to Initialize";
+          callBtn.classList.add("mic-idle");
+          micIcon.classList.remove("hidden");
+          break;
+        case 'error':
+          statusText.innerText = "System Error";
+          statusText.className = "text-[#dc2626]";
+          dot.className = "w-1.5 h-1.5 bg-[#dc2626]";
+          btnLabel.innerText = "Link Failed - Retry";
+          callBtn.classList.add("mic-idle");
+          micIcon.classList.remove("hidden");
+          break;
+      }
+    }
+
+    // Stop and clear queued audio playback for barge-in
+    function clearQueuedPlayback() {
+      for (const src of activeSources) {
+        try {
+          src.stop();
+          src.disconnect();
+        } catch (e) {}
+      }
+      activeSources = [];
+      if (audioContext && audioContext.state !== 'closed') {
+        nextPlayTime = audioContext.currentTime;
+      }
+    }
+
+    // Play incoming 24kHz PCM16 binary chunks back-to-back
+    function playAudioChunk(arrayBuffer) {
+      if (!audioContext || audioContext.state === 'closed') return;
+
+      const int16 = new Int16Array(arrayBuffer);
+      if (int16.length === 0) return;
+
+      const audioBuffer = audioContext.createBuffer(1, int16.length, 24000);
+      const channelData = audioBuffer.getChannelData(0);
+      for (let i = 0; i < int16.length; i++) {
+        channelData[i] = int16[i] < 0 ? int16[i] / 32768 : int16[i] / 32767;
+      }
+
+      const source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioContext.destination);
+
+      const now = audioContext.currentTime;
+      if (nextPlayTime < now) {
+        nextPlayTime = now + 0.03; // small 30ms jitter buffer
+      }
+
+      source.start(nextPlayTime);
+      nextPlayTime += audioBuffer.duration;
+
+      activeSources.push(source);
+      source.onended = () => {
+        const idx = activeSources.indexOf(source);
+        if (idx !== -1) activeSources.splice(idx, 1);
+        if (activeSources.length === 0 && isCallActive) {
+          setUIState('listening');
+        }
+      };
+    }
+
+    // Inline AudioWorklet code to convert microphone Float32 stream to PCM16
+    const workletCode = `
+      class PCM16Processor extends AudioWorkletProcessor {
+        process(inputs) {
+          const input = inputs[0];
+          if (input && input.length > 0) {
+            const channelData = input[0];
+            const sampleCount = channelData.length;
+            const pcm16 = new Int16Array(sampleCount);
+            for (let i = 0; i < sampleCount; i++) {
+              const s = Math.max(-1, Math.min(1, channelData[i]));
+              pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            this.port.postMessage(pcm16.buffer, [pcm16.buffer]);
+          }
+          return true;
+        }
+      }
+      registerProcessor('pcm16-processor', PCM16Processor);
+    `;
+
+    async function start() {
       try {
-        await vapi.start(VAPI_ASSISTANT_ID);
-      } catch (e) {
-        btnStart.disabled = false;
-        setStatus("Failed to connect", "error");
-        console.error(e);
+        setUIState('connecting');
+
+        // 1. Initialize AudioContext at 24000 Hz
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioCtx({ sampleRate: 24000 });
+        if (audioContext.state === 'suspended') {
+          await audioContext.resume();
+        }
+        nextPlayTime = audioContext.currentTime;
+
+        // 2. Request microphone stream (mono, echo cancellation, noise suppression)
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 24000,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+
+        // 3. Register AudioWorklet from inline Blob URL
+        const blob = new Blob([workletCode], { type: 'application/javascript' });
+        const blobUrl = URL.createObjectURL(blob);
+        await audioContext.audioWorklet.addModule(blobUrl);
+        URL.revokeObjectURL(blobUrl);
+
+        // 4. Establish WebSocket connection to backend proxy
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/voice`;
+        ws = new WebSocket(wsUrl);
+        ws.binaryType = 'arraybuffer';
+
+        // 5. Connect microphone stream through AudioWorklet
+        mediaStreamSource = audioContext.createMediaStreamSource(mediaStream);
+        workletNode = new AudioWorkletNode(audioContext, 'pcm16-processor');
+
+        workletNode.port.onmessage = (event) => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(event.data);
+          }
+        };
+
+        silenceGain = audioContext.createGain();
+        silenceGain.gain.value = 0;
+
+        mediaStreamSource.connect(workletNode);
+        workletNode.connect(silenceGain);
+        silenceGain.connect(audioContext.destination);
+
+        // 6. Handle incoming WebSocket messages (audio binary & JSON events)
+        ws.onopen = () => {
+          isCallActive = true;
+          setUIState('connected');
+          setTextInputEnabled(true);
+        };
+
+        ws.onmessage = (event) => {
+          if (event.data instanceof ArrayBuffer) {
+            // Incoming 24kHz PCM16 audio
+            playAudioChunk(event.data);
+            return;
+          }
+
+          try {
+            const msg = JSON.parse(event.data);
+            const type = msg.type;
+
+            switch (type) {
+              case 'ConversationText': {
+                const role = msg.role || (msg.author === 'user' ? 'user' : 'assistant');
+                const text = msg.content || msg.text || msg.transcript || '';
+                if (text && text.trim()) {
+                  addMessage(role, text.trim());
+                }
+                break;
+              }
+              case 'UserStartedSpeaking': {
+                // Barge-in: immediately stop queued audio playback
+                clearQueuedPlayback();
+                setUIState('listening');
+                break;
+              }
+              case 'AgentThinking': {
+                setUIState('thinking');
+                break;
+              }
+              case 'AgentStartedSpeaking': {
+                setUIState('speaking');
+                break;
+              }
+              case 'AgentAudioDone': {
+                if (isCallActive && activeSources.length === 0) {
+                  setUIState('listening');
+                }
+                break;
+              }
+              case 'SettingsApplied':
+              case 'Welcome': {
+                isCallActive = true;
+                setUIState('listening');
+                break;
+              }
+              case 'FunctionCallRequest': {
+                const fnName = msg.name || 'get_institute_info';
+                addMessage('assistant', `[SEARCH] Querying institute knowledge base (${fnName})...`);
+                setUIState('thinking');
+                break;
+              }
+              case 'Error': {
+                console.error("Deepgram Error:", msg);
+                const desc = msg.description || msg.message || "Unknown error";
+                addMessage('assistant', `[SYS.ERR] ${desc}`);
+                setUIState('error');
+                break;
+              }
+              case 'InjectionRefused': {
+                console.warn("Deepgram InjectionRefused:", msg);
+                const reason = msg.message || "Message could not be sent right now.";
+                addMessage('assistant', `[SYS.WARN] ${reason}`);
+                if (lastInjectedText && !textInput.value.trim()) {
+                  textInput.value = lastInjectedText;
+                }
+                break;
+              }
+              case 'Sources': {
+                if (Array.isArray(msg.files) && msg.files.length > 0) {
+                  pendingSources = msg.files;
+                }
+                break;
+              }
+            }
+          } catch (err) {
+            console.error("Error parsing WebSocket JSON event:", err);
+          }
+        };
+
+        ws.onerror = (err) => {
+          console.error("WebSocket encountered error:", err);
+          setUIState('error');
+          addMessage('assistant', '[SYS.ERR] WebSocket link encountered an error.');
+        };
+
+        ws.onclose = () => {
+          if (isCallActive) {
+            stop();
+          }
+        };
+
+      } catch (err) {
+        console.error("Failed to start voice link:", err);
+        setUIState('error');
+        addMessage('assistant', '[SYS.ERR] Failed to start voice session: ' + (err.message || err));
+        await stop();
+      }
+    }
+
+    async function stop() {
+      isCallActive = false;
+      clearQueuedPlayback();
+
+      if (ws) {
+        try {
+          ws.onclose = null;
+          ws.onerror = null;
+          ws.close();
+        } catch (e) {}
+        ws = null;
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+      }
+
+      if (workletNode) {
+        try {
+          workletNode.disconnect();
+        } catch (e) {}
+        workletNode = null;
+      }
+
+      if (silenceGain) {
+        try {
+          silenceGain.disconnect();
+        } catch (e) {}
+        silenceGain = null;
+      }
+
+      if (mediaStreamSource) {
+        try {
+          mediaStreamSource.disconnect();
+        } catch (e) {}
+        mediaStreamSource = null;
+      }
+
+      if (audioContext && audioContext.state !== 'closed') {
+        try {
+          await audioContext.close();
+        } catch (e) {}
+        audioContext = null;
+      }
+
+      setUIState('idle');
+      setTextInputEnabled(false);
+      pendingSources = [];
+      lastInjectedText = "";
+      addMessage('assistant', '[SYS.MSG] Voice transmission terminated.');
+    }
+
+    function sendTypedQuery(rawText) {
+      const text = (rawText !== undefined ? rawText : textInput.value).trim();
+      if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+      clearQueuedPlayback();
+      lastInjectedText = text;
+      ws.send(JSON.stringify({
+        type: 'InjectUserMessage',
+        content: text,
+      }));
+      textInput.value = "";
+    }
+
+    sendBtn.addEventListener("click", () => sendTypedQuery());
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendTypedQuery();
       }
     });
+    chipButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.getAttribute("data-query") || btn.textContent;
+        textInput.value = q;
+        sendTypedQuery(q);
+      });
+    });
 
-    btnEnd.addEventListener("click", () => {
-      vapi.stop();
+    callBtn.addEventListener("click", async () => {
+      if (!isCallActive) {
+        await start();
+      } else {
+        await stop();
+      }
     });
   </script>
 </body>
+
 </html>
